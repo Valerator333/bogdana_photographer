@@ -17,5 +17,7 @@
     "/img/demo-01.jpg",
     "/img/demo-04.jpg",
     "/img/demo-10.jpg"
-  ]
+  ],
+  "favorites_enabled": true,
+  "download_enabled": true
 }

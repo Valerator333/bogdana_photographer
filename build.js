@@ -86,6 +86,8 @@ const S = {
   ...readJSON('content/settings.json'),
 };
 const SITE = S.site_url.replace(/\/$/, '');
+// Якщо сайт живе в підпапці (напр. https://user.github.io/repo), усі локальні адреси отримують цей префікс
+const BASE = (() => { try { return new URL(SITE).pathname.replace(/\/$/, ''); } catch (e) { return ''; } })();
 const abs = (u) => (!u ? '' : /^https?:\/\//.test(u) ? u : SITE + (u.startsWith('/') ? u : '/' + u));
 const BOOK = S.booking_url || S.telegram || S.instagram || (S.email ? `mailto:${S.email}` : '/tsiny/');
 
@@ -155,6 +157,7 @@ function write(p, html) {
   const file = p.endsWith('.html') ? p : p.endsWith('/') ? p + 'index.html' : p + '/index.html';
   const full = path.join(OUT, file);
   fs.mkdirSync(path.dirname(full), { recursive: true });
+  if (BASE) html = html.replace(/\b(href|src|data-full|data-orig)="\/(?!\/)/g, `$1="${BASE}/`);
   fs.writeFileSync(full, html);
   written.push(file);
 }

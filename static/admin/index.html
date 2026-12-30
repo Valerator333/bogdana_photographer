@@ -34,7 +34,20 @@ textarea{min-height:110px;resize:vertical}.f-bool label{display:flex;gap:10px;al
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin:10px 0}
 .th{position:relative;background:#e3e9de}.th img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
 .th .n{position:absolute;left:4px;top:4px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;padding:0 5px;border-radius:2px}
-.th .ctl{display:flex;justify-content:space-between;background:#fff;border:1px solid var(--line);border-top:0}.th .ctl button{flex:1;border:0;background:none;padding:4px 0;cursor:pointer;font-size:15px}.th .ctl button:hover{background:var(--panel)}
+.th{cursor:grab;user-select:none}.th img{pointer-events:none}.th.dragging{opacity:.35}
+.th.drop-before{box-shadow:-5px 0 0 var(--dark)}.th.drop-after{box-shadow:5px 0 0 var(--dark)}
+.th .rm{position:absolute;top:4px;right:4px;width:26px;height:26px;border:0;border-radius:50%;background:rgba(255,255,255,.92);color:var(--ink);cursor:pointer;font-size:14px;line-height:1;opacity:0;transition:opacity .15s}
+.th:hover .rm,.th .rm:focus-visible{opacity:1}
+.th .mv{display:none;justify-content:space-between;background:#fff;border:1px solid var(--line);border-top:0}.th .mv button{flex:1;border:0;background:none;padding:6px 0;cursor:pointer;font-size:16px}
+@media(hover:none){.th .rm{opacity:1}.th .mv{display:flex}.th{cursor:default}}
+.item .pv{background:none;border:0;padding:0;text-align:left;cursor:pointer}.item h3.pv:hover,.item .pvt:hover h3{text-decoration:underline}
+.item .pvt{background:none;border:0;padding:0;text-align:left;cursor:pointer;color:inherit}
+dialog.pv{width:min(1040px,96vw);max-height:92dvh;border:0;border-radius:4px;padding:28px;background:var(--bg);color:var(--ink)}
+dialog.pv::backdrop{background:rgba(24,26,20,.6)}.pv .x{position:absolute;top:8px;right:14px;background:none;border:0;font-size:32px;line-height:1;cursor:pointer;color:var(--muted)}
+.pv-head{display:grid;grid-template-columns:minmax(0,260px) 1fr;gap:24px;margin-bottom:22px}.pv-head img{width:100%;aspect-ratio:4/5;object-fit:cover;background:#e3e9de}
+.pv-head h2{font-size:30px;margin-bottom:8px}.pv-head p{margin:0 0 10px}
+.pv-grid{columns:4;column-gap:6px}.pv-grid a{display:block;margin:0 0 6px;background:#e3e9de}.pv-grid img{width:100%;display:block}
+@media(max-width:700px){.pv-head{grid-template-columns:1fr}.pv-grid{columns:2}}
 .sub{border:1px solid var(--line);border-radius:4px;padding:16px;margin:0 0 12px;background:#fafcf8}
 .sub .row{margin-bottom:8px}
 details{margin:8px 0}summary{cursor:pointer;color:var(--muted);font-size:14px}
@@ -77,7 +90,10 @@ function dec(b64) { const bin = atob(b64.replace(/\s/g, '')); const u = new Uint
 function newCode() { const a = new Uint8Array(16); crypto.getRandomValues(a); const al = 'abcdefghijklmnopqrstuvwxyz234567'; return [...a].map((b) => al[b & 31]).join(''); }
 let tt;
 function toast(msg, bad) { document.querySelector('.toast')?.remove(); const t = h('div', { class: 'toast' + (bad ? ' bad' : ''), role: 'status' }, msg); document.body.append(t); clearTimeout(tt); tt = setTimeout(() => t.remove(), bad ? 7000 : 4500); }
-const thumb = (u, w = 200) => (/^https?:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\//.test(u) ? u.replace('/image/upload/', `/image/upload/f_auto,q_auto,c_fill,w_${w},h_${w}/`) : u);
+const isCld = (u) => /^https?:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\//.test(u);
+const local = (u) => (u.startsWith('/') && !u.startsWith('//') ? BASE.replace(/\/$/, '') + u : u);
+const thumb = (u, w = 200) => (isCld(u) ? u.replace('/image/upload/', `/image/upload/f_auto,q_auto,c_fill,w_${w},h_${w}/`) : local(u));
+const view = (u, w = 600) => (isCld(u) ? u.replace('/image/upload/', `/image/upload/f_auto,q_auto,w_${w}/`) : local(u));
 const toArr = (v) => (Array.isArray(v) ? v.filter(Boolean) : v ? [v] : []);
 const isPub = (v) => v.visibility === 'public';
 
@@ -134,7 +150,7 @@ const SHOOT = [
   { k: 'visibility', t: 'select', l: 'Конфіденційність', o: VIS, def: 'private', again: 1, hint: 'Приватна відкривається лише за посиланням і не потрапляє в пошук. Публічна з’являється в «Портфоліо» та в пошуку.' },
   { k: 'date', t: 'date', l: 'Дата зйомки' },
   { k: 'cover', t: 'image', l: 'Обкладинка', hint: 'Якщо порожньо, візьметься перше фото' },
-  { k: 'photos', t: 'images', l: 'Фото', hint: 'У вікні Cloudinary можна вибрати й завантажити одразу багато фото. Порядок можна змінювати стрілками.' },
+  { k: 'photos', t: 'images', l: 'Фото', hint: 'У вікні Cloudinary можна вибрати й завантажити одразу багато фото. Порядок змінюється перетягуванням плиток (на телефоні стрілками під плиткою).' },
   { k: 'favorites_enabled', t: 'bool', l: 'Дозволити «Обране»', def: true },
   { k: 'download_enabled', t: 'bool', l: 'Дозволити завантаження', def: true },
   { k: 'zip_url', t: 'string', l: 'Посилання на готовий ZIP (для великих галерей)', hint: 'Якщо вказано, кнопка «Завантажити все» веде за цим посиланням.' },
@@ -191,9 +207,13 @@ const SETTINGS = [
   { k: 'region', t: 'string', l: 'Область' },
   { k: 'site_url', t: 'string', l: 'Адреса сайту (https://домен.ua)', hint: 'Без слеша в кінці. Потрібна для sitemap і канонічних посилань.' },
   { k: 'phone', t: 'string', l: 'Телефон' },
-  { k: 'email', t: 'string', l: 'Email', hint: 'Сюди клієнти надсилатимуть вибір фото' },
+  { k: 'show_phone', t: 'bool', l: 'Показувати телефон на сайті', def: true },
+  { k: 'email', t: 'string', l: 'Email', hint: 'Якщо email показується, клієнти надсилатимуть вибір фото на нього. Якщо приховано, вибір надсилається через Telegram або копіюється.' },
+  { k: 'show_email', t: 'bool', l: 'Показувати email на сайті', def: true },
   { k: 'instagram', t: 'string', l: 'Instagram (повне посилання)' },
+  { k: 'show_instagram', t: 'bool', l: 'Показувати Instagram на сайті', def: true },
   { k: 'telegram', t: 'string', l: 'Telegram (повне посилання)' },
+  { k: 'show_telegram', t: 'bool', l: 'Показувати Telegram на сайті', def: true },
   { k: 'booking_text', t: 'string', l: 'Текст кнопки замовлення' },
   { k: 'booking_url', t: 'string', l: 'Куди веде кнопка замовлення' },
   { k: 'default_og_image', t: 'image', l: 'Картинка для соцмереж за замовчуванням' },
@@ -247,15 +267,38 @@ function fieldEl(f, o, again) {
     draw(); box.append(h('label', {}, f.l), holder);
   } else if (t === 'images') {
     const holder = h('div');
+    let drag = null;
+    const clearMarks = () => holder.querySelectorAll('.th').forEach((x) => x.classList.remove('dragging', 'drop-before', 'drop-after'));
     const draw = () => {
       holder.replaceChildren();
       const arr = toArr(o[f.k]); o[f.k] = arr;
       const move = (i, d) => { const j = i + d; if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; mark(); draw(); };
+      const tiles = arr.map((u, i) => {
+        const tile = h('div', { class: 'th', draggable: 'true' },
+          h('img', { src: thumb(u), alt: '', loading: 'lazy', draggable: 'false' }), h('span', { class: 'n' }, String(i + 1).padStart(3, '0')),
+          h('button', { type: 'button', class: 'rm', title: 'Прибрати', 'aria-label': 'Прибрати фото', onclick: () => { arr.splice(i, 1); mark(); draw(); } }, '✕'),
+          h('div', { class: 'mv' }, h('button', { type: 'button', 'aria-label': 'Перемістити раніше', onclick: () => move(i, -1) }, '←'), h('button', { type: 'button', 'aria-label': 'Перемістити пізніше', onclick: () => move(i, 1) }, '→')));
+        let after = false;
+        tile.addEventListener('dragstart', (e) => { drag = i; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i)); setTimeout(() => tile.classList.add('dragging'), 0); });
+        tile.addEventListener('dragover', (e) => {
+          if (drag === null) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+          const r = tile.getBoundingClientRect(); after = e.clientX > r.left + r.width / 2;
+          tile.classList.remove('drop-before', 'drop-after'); tile.classList.add(after ? 'drop-after' : 'drop-before');
+        });
+        tile.addEventListener('dragleave', () => tile.classList.remove('drop-before', 'drop-after'));
+        tile.addEventListener('drop', (e) => {
+          if (drag === null) return; e.preventDefault();
+          const from = drag; drag = null; let to = i + (after ? 1 : 0);
+          const [m] = arr.splice(from, 1); if (from < to) to--; arr.splice(to, 0, m);
+          if (from !== to) mark(); draw();
+        });
+        tile.addEventListener('dragend', () => { drag = null; clearMarks(); });
+        return tile;
+      });
       holder.append(h('div', { class: 'row' },
         h('button', { type: 'button', class: 'btn ghost sm', onclick: async () => { try { const r = await pick(true); if (r.length) { arr.push(...r); mark(); draw(); } } catch (e) { toast(e.message, 1); } } }, 'Додати з Cloudinary'),
-        h('span', { class: 'muted' }, arr.length ? `Фото: ${arr.length}` : 'Поки немає фото')),
-      h('div', { class: 'thumbs' }, arr.map((u, i) => h('div', { class: 'th' }, h('img', { src: thumb(u), alt: '', loading: 'lazy' }), h('span', { class: 'n' }, String(i + 1).padStart(3, '0')),
-        h('div', { class: 'ctl' }, h('button', { type: 'button', title: 'Раніше', 'aria-label': 'Перемістити раніше', onclick: () => move(i, -1) }, '←'), h('button', { type: 'button', title: 'Прибрати', 'aria-label': 'Прибрати фото', onclick: () => { arr.splice(i, 1); mark(); draw(); } }, '✕'), h('button', { type: 'button', title: 'Пізніше', 'aria-label': 'Перемістити пізніше', onclick: () => move(i, 1) }, '→'))))),
+        h('span', { class: 'muted' }, arr.length ? `Фото: ${arr.length}. Перетягуйте плитки, щоб змінити порядок.` : 'Поки немає фото')),
+      h('div', { class: 'thumbs' }, tiles),
       (() => { const ta = h('textarea', { placeholder: 'Посилання на фото, по одному в рядок', style: 'min-height:80px' }); return h('details', {}, h('summary', {}, 'Додати за посиланнями'), ta, h('button', { type: 'button', class: 'btn ghost sm', onclick: () => { const l = ta.value.split(/\s+/).filter((x) => /^(https?:\/\/|\/)/.test(x)); if (l.length) { arr.push(...l); mark(); draw(); } } }, 'Додати')); })());
     };
     draw(); box.append(h('label', {}, f.l), holder);
@@ -328,6 +371,27 @@ async function loadShoots(force) {
   return (SHOOTS = out);
 }
 const shootUrl = (s) => location.origin + BASE + (isPub(s.data) ? `portfolio/${s.data.slug || s.data.code || s.file}/` : `g/${s.data.code || s.file}/`);
+function previewDlg(s) {
+  const d = s.data, photos = toArr(d.photos), cover = d.cover || photos[0];
+  const url = s.path ? shootUrl(s) : '';
+  const text = String((isPub(d) ? d.description || d.body : d.note) || '').slice(0, 280);
+  const dlg = h('dialog', { class: 'pv' },
+    h('button', { class: 'x', type: 'button', 'aria-label': 'Закрити', onclick: () => dlg.close() }, '×'),
+    h('div', { class: 'pv-head' }, cover ? h('img', { src: view(cover, 500), alt: '' }) : h('span', { class: 'ph' }),
+      h('div', {},
+        h('h2', {}, d.title || s.file || 'Без назви'),
+        h('p', {}, h('span', { class: 'badge' + (isPub(d) ? ' pub' : ''), style: 'margin-left:0' }, isPub(d) ? 'Публічна' : 'Приватна'), ' ', [d.date, `${photos.length} фото`].filter(Boolean).join(', ')),
+        text ? h('p', { class: 'muted' }, text) : null,
+        url ? h('p', { class: 'muted' }, 'Адреса: ', h('code', {}, url)) : h('p', { class: 'muted' }, 'Зйомку ще не збережено.'),
+        h('div', { class: 'row' },
+          s.file ? h('a', { class: 'btn sm', href: '#shoot/' + encodeURIComponent(s.file), onclick: () => dlg.close() }, 'Редагувати') : null,
+          url ? h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(url); toast('Посилання скопійовано'); } catch (e) { toast(url); } } }, 'Копіювати посилання') : null,
+          url ? h('a', { class: 'btn ghost sm', href: url, target: '_blank', rel: 'noopener' }, 'Відкрити на сайті') : null))),
+    photos.length ? h('div', { class: 'pv-grid' }, photos.map((u) => h('a', { href: view(u, 2000), target: '_blank', rel: 'noopener' }, h('img', { src: view(u, 500), alt: '', loading: 'lazy' })))) : h('p', { class: 'muted' }, 'У зйомці ще немає фото.'));
+  dlg.addEventListener('close', () => dlg.remove());
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  document.body.append(dlg); dlg.showModal();
+}
 const shootsView = guard(async (filter = 'all') => {
   shell('shoots', h('p', { class: 'muted' }, 'Завантажуємо зйомки…'));
   const list = await loadShoots(true);
@@ -337,8 +401,9 @@ const shootsView = guard(async (filter = 'all') => {
     h('div', { class: 'chips' }, chip('all', `Усі (${list.length})`), chip('public', 'Публічні'), chip('private', 'Приватні')),
     h('div', { class: 'card' }, shown.length ? shown.map((s) => {
       const d = s.data, cover = d.cover || toArr(d.photos)[0];
-      return h('div', { class: 'item' }, cover ? h('img', { src: thumb(cover, 128), alt: '', loading: 'lazy' }) : h('span', { class: 'ph' }),
-        h('div', {}, h('h3', {}, d.title || s.file, h('span', { class: 'badge' + (isPub(d) ? ' pub' : '') }, isPub(d) ? 'Публічна' : 'Приватна')), h('small', {}, [d.date, `${toArr(d.photos).length} фото`].filter(Boolean).join(', '))),
+      const open = () => previewDlg(s);
+      return h('div', { class: 'item' }, h('button', { class: 'pvt', type: 'button', 'aria-label': 'Переглянути зйомку', onclick: open }, cover ? h('img', { src: thumb(cover, 128), alt: '', loading: 'lazy' }) : h('span', { class: 'ph' })),
+        h('div', {}, h('button', { class: 'pvt', type: 'button', onclick: open }, h('h3', {}, d.title || s.file, h('span', { class: 'badge' + (isPub(d) ? ' pub' : '') }, isPub(d) ? 'Публічна' : 'Приватна'))), h('small', {}, [d.date, `${toArr(d.photos).length} фото`].filter(Boolean).join(', '))),
         h('div', { class: 'row acts' }, h('a', { class: 'btn sm', href: '#shoot/' + encodeURIComponent(s.file) }, 'Редагувати'),
           h('button', { class: 'btn ghost sm', onclick: async () => { try { await navigator.clipboard.writeText(shootUrl(s)); toast('Посилання скопійовано'); } catch (e) { toast(shootUrl(s)); } } }, 'Копіювати посилання')));
     }) : h('p', { class: 'muted' }, 'Тут поки порожньо.')));
@@ -374,7 +439,7 @@ const shootForm = guard(async (file) => {
     await gh.del(s.path, s.sha, `Видалено зйомку: ${o.title}`); SHOOTS = null; dirty = false; toast('Зйомку видалено'); location.hash = 'shoots';
   }) }, 'Видалити') : null;
   const link = s.path ? h('p', { class: 'muted' }, 'Посилання: ', h('code', {}, shootUrl(s))) : null;
-  shell('shoots', h('p', {}, h('a', { href: '#shoots' }, '← Усі зйомки')), h('h1', { style: 'margin-bottom:16px' }, s.path ? o.title || 'Зйомка' : 'Нова зйомка'), link, h('div', { class: 'card' }, box), h('div', { class: 'bar row sb' }, save, del));
+  shell('shoots', h('p', {}, h('a', { href: '#shoots' }, '← Усі зйомки')), h('h1', { style: 'margin-bottom:16px' }, s.path ? o.title || 'Зйомка' : 'Нова зйомка'), link, h('div', { class: 'card' }, box), h('div', { class: 'bar row sb' }, h('div', { class: 'row' }, save, h('button', { class: 'btn ghost', type: 'button', onclick: () => previewDlg({ ...s, data: o }) }, 'Попередній перегляд')), del));
 });
 
 /* ---------- сторінки й налаштування ---------- */
@@ -383,7 +448,7 @@ const fileForm = guard(async (key) => {
   const [path, schema, title] = FILES[key];
   shell(key, h('p', { class: 'muted' }, 'Завантажуємо…'));
   let r; try { r = await gh.read(path); } catch (e) { if (e.status === 404) r = { sha: null, data: {} }; else throw e; }
-  const o = r.data; let sha = r.sha; dirty = false;
+  const o = applyDefaults(schema, r.data); let sha = r.sha; dirty = false;
   const box = h('div'); renderFields(box, schema, o);
   const save = h('button', { class: 'btn', type: 'button', onclick: guard(async () => {
     save.disabled = true;

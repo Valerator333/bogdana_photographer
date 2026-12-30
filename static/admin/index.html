@@ -21,7 +21,7 @@ main{max-width:980px;margin:0 auto;padding:28px 20px 90px}
 .btn[disabled]{opacity:.5;cursor:wait}.btn.sm{padding:6px 12px;font-size:14px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.row.sb{justify-content:space-between}
 .card{background:#fff;border:1px solid var(--line);border-radius:4px;padding:22px;margin:0 0 18px}
-.login{max-width:480px;margin:9vh auto}.login h1{margin-bottom:6px}.login p{color:var(--muted)}
+.login{max-width:480px;margin:9vh auto}.login h1{margin-bottom:22px}
 .f{margin:0 0 18px}.f>label{display:block;font-weight:500;margin-bottom:5px}.f .hint{color:var(--muted);font-size:14px;margin:4px 0 0}
 input[type=text],input[type=password],input[type=number],input[type=date],select,textarea{width:100%;padding:10px 12px;border:1px solid #c5cdbd;border-radius:3px;background:#fff}
 textarea{min-height:110px;resize:vertical}.f-bool label{display:flex;gap:10px;align-items:center;font-weight:400}.f-bool input{width:18px;height:18px}
@@ -54,6 +54,7 @@ const LS = 'photo-admin-v1';
 const API = 'https://api.github.com';
 let CFG = { repo: '', branch: 'main', cloud_name: '', api_key: '' };
 let TOKEN = '';
+let REPO_DEFAULT = '';
 let dirty = false;
 const app = document.getElementById('app');
 
@@ -82,7 +83,13 @@ const isPub = (v) => v.visibility === 'public';
 /* ---------- GitHub API ---------- */
 const gh = {
   async api(path, opts = {}) {
-    const r = await fetch(`${API}/repos/${CFG.repo}/${path}`, { ...opts, headers: { Authorization: 'Bearer ' + TOKEN, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opts.body ? { 'Content-Type': 'application/json' } : {}) } });
+    let r;
+    try {
+      r = await fetch(`${API}/repos/${CFG.repo}${path ? '/' + path : ''}`, { ...opts, headers: { Authorization: 'Bearer ' + TOKEN, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opts.body ? { 'Content-Type': 'application/json' } : {}) } });
+    } catch (err) {
+      const e = new Error('Не вдалося зв’язатися з GitHub. Перевірте інтернет, вимкніть для цієї сторінки блокувальник реклами чи приватності або спробуйте інший браузер.');
+      e.network = true; throw e;
+    }
     if (!r.ok) {
       const j = await r.json().catch(() => ({}));
       const e = new Error(r.status === 401 ? 'Токен недійсний або прострочений. Увійдіть знову.' : r.status === 403 ? 'Немає прав на запис. Перевірте доступ токена (Contents: Read and write).' : r.status === 409 || r.status === 422 ? 'Файл уже змінено в іншому місці. Оновіть сторінку й повторіть.' : j.message || 'Помилка GitHub ' + r.status);
@@ -289,20 +296,24 @@ function shell(active, ...content) { app.replaceChildren(nav(active), h('main', 
 function guard(fn) { return async (...a) => { try { return await fn(...a); } catch (e) { toast(e.message || String(e), 1); if (e.status === 401) { localStorage.removeItem(LS); setTimeout(() => location.reload(), 1500); } } }; }
 
 /* ---------- вхід ---------- */
-function loginView(msg) {
-  const tok = h('input', { type: 'password', autocomplete: 'off', placeholder: 'github_pat_…' });
-  const repo = h('input', { type: 'text', value: CFG.repo, placeholder: 'власник/назва-репозиторію' });
-  const err = h('p', { class: 'err' }, msg || '');
+function loginView() {
+  const login = h('input', { type: 'text', name: 'adm-login', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+  const pass = h('input', { type: 'password', name: 'adm-pass', autocomplete: 'new-password' });
+  const err = h('p', { class: 'err' });
   const go = h('button', { class: 'btn', type: 'button', onclick: async () => {
-    TOKEN = tok.value.trim(); if (repo.value.trim()) CFG.repo = repo.value.trim();
-    if (!TOKEN || !CFG.repo) { err.textContent = 'Вкажіть токен і репозиторій.'; return; }
-    go.disabled = true;
+    const lg = login.value.trim(); TOKEN = pass.value.trim();
+    if (!lg || !TOKEN) { err.textContent = 'Введіть логін і пароль.'; TOKEN = ''; return; }
+    const name = REPO_DEFAULT.split('/')[1] || '';
+    CFG.repo = lg.includes('/') ? lg : name ? `${lg}/${name}` : '';
+    if (!CFG.repo) { err.textContent = 'Невірний логін або пароль.'; TOKEN = ''; return; }
+    go.disabled = true; err.textContent = '';
     try { await gh.api(''); localStorage.setItem(LS, JSON.stringify({ token: TOKEN, repo: CFG.repo })); route(); }
-    catch (e) { err.textContent = e.status === 404 ? 'Репозиторій не знайдено або токен без доступу до нього.' : e.message; go.disabled = false; TOKEN = ''; }
+    catch (e) { err.textContent = e.network ? e.message : [401, 403, 404].includes(e.status) ? 'Невірний логін або пароль.' : e.message; go.disabled = false; TOKEN = ''; }
   } }, 'Увійти');
-  app.replaceChildren(h('main', {}, h('div', { class: 'login' }, h('h1', {}, 'Вхід в адмінку'),
-    h('p', {}, 'Вставте особистий токен GitHub. Він зберігається лише в цьому браузері. Як його створити, описано в README (розділ «Токен для адмінки»).'),
-    h('div', { class: 'f' }, h('label', {}, 'Токен GitHub'), tok), h('div', { class: 'f' }, h('label', {}, 'Репозиторій'), repo), err, go)));
+  [login, pass].forEach((i) => i.addEventListener('keydown', (e) => { if (e.key === 'Enter') go.click(); }));
+  app.replaceChildren(h('main', {}, h('div', { class: 'login' }, h('h1', {}, 'Вхід'),
+    h('div', { class: 'f' }, h('label', {}, 'Логін'), login), h('div', { class: 'f' }, h('label', {}, 'Пароль'), pass), err, go)));
+  login.focus();
 }
 
 /* ---------- зйомки ---------- */
@@ -396,7 +407,8 @@ window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault()
 
 (async () => {
   try { const r = await fetch('config.json', { cache: 'no-store' }); if (r.ok) Object.assign(CFG, await r.json()); } catch (e) { /* локальний запуск */ }
-  try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s?.token) { TOKEN = s.token; if (s.repo && !CFG.repo) CFG.repo = s.repo; } } catch (e) { /* ignore */ }
+  REPO_DEFAULT = CFG.repo || '';
+  try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s?.token) { TOKEN = s.token; if (s.repo) CFG.repo = s.repo; } } catch (e) { /* ignore */ }
   route();
 })();
 })();

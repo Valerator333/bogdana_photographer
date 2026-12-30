@@ -1,0 +1,16 @@
+{
+  "site_name": "Ім’я Прізвище",
+  "photographer_name": "Ім’я Прізвище",
+  "tagline": "Фотограф",
+  "city": "Суми",
+  "region": "Сумська область",
+  "site_url": "https://example.com",
+  "phone": "+380000000000",
+  "email": "hello@example.com",
+  "instagram": "https://instagram.com/your_account",
+  "telegram": "https://t.me/your_account",
+  "booking_text": "Замовити зйомку",
+  "booking_url": "https://t.me/your_account",
+  "default_og_image": "/img/demo-01.jpg",
+  "gsc_verification": ""
+}

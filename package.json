@@ -1,0 +1,11 @@
+{
+  "name": "photographer-site",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Сайт фотографа: портфоліо, приватні галереї для клієнтів, адмінка (Decap CMS)",
+  "scripts": {
+    "build": "node build.js",
+    "dev": "node dev.js"
+  },
+  "engines": { "node": ">=18" }
+}

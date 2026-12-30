@@ -15,5 +15,9 @@
   "github_repo": "Valerator333/bogdana_photographer",
   "github_branch": "main",
   "cloudinary_cloud_name": "dqta39wt",
-  "cloudinary_api_key": "734178949413731"
+  "cloudinary_api_key": "734178949413731",
+  "show_phone": false,
+  "show_email": true,
+  "show_instagram": true,
+  "show_telegram": true
 }

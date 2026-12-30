@@ -57,6 +57,7 @@ let TOKEN = '';
 let REPO_DEFAULT = '';
 let dirty = false;
 const app = document.getElementById('app');
+const BASE = location.pathname.replace(/admin\/(index\.html)?$/, ''); // напр. /bogdana_photographer/ або /
 
 /* ---------- утиліти ---------- */
 function h(tag, props = {}, ...kids) {
@@ -290,7 +291,7 @@ function renderFields(container, schema, o) {
 function nav(active) {
   const a = (hash, text, key) => h('a', { href: '#' + hash, class: active === key ? 'on' : '' }, text);
   return h('div', { class: 'top' }, h('b', {}, 'Адмінка'), a('shoots', 'Зйомки', 'shoots'), a('page/home', 'Головна', 'home'), a('page/about', 'Про мене', 'about'), a('page/prices', 'Ціни', 'prices'), a('settings', 'Налаштування', 'settings'),
-    h('span', { class: 'sp' }), h('a', { href: '/', target: '_blank', rel: 'noopener' }, 'Відкрити сайт'), h('button', { onclick: () => { localStorage.removeItem(LS); location.hash = ''; location.reload(); } }, 'Вийти'));
+    h('span', { class: 'sp' }), h('a', { href: BASE, target: '_blank', rel: 'noopener' }, 'Відкрити сайт'), h('button', { onclick: () => { localStorage.removeItem(LS); location.hash = ''; location.reload(); } }, 'Вийти'));
 }
 function shell(active, ...content) { app.replaceChildren(nav(active), h('main', {}, content)); window.scrollTo(0, 0); }
 function guard(fn) { return async (...a) => { try { return await fn(...a); } catch (e) { toast(e.message || String(e), 1); if (e.status === 401) { localStorage.removeItem(LS); setTimeout(() => location.reload(), 1500); } } }; }
@@ -326,7 +327,7 @@ async function loadShoots(force) {
   out.sort((a, b) => String(b.data.date || '').localeCompare(String(a.data.date || '')));
   return (SHOOTS = out);
 }
-const shootUrl = (s) => (isPub(s.data) ? `${location.origin}/portfolio/${s.data.slug || s.data.code || s.file}/` : `${location.origin}/g/${s.data.code || s.file}/`);
+const shootUrl = (s) => location.origin + BASE + (isPub(s.data) ? `portfolio/${s.data.slug || s.data.code || s.file}/` : `g/${s.data.code || s.file}/`);
 const shootsView = guard(async (filter = 'all') => {
   shell('shoots', h('p', { class: 'muted' }, 'Завантажуємо зйомки…'));
   const list = await loadShoots(true);

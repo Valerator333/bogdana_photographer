@@ -85,6 +85,8 @@ const S = {
   cloudinary_api_key: '',
   ...readJSON('content/settings.json'),
 };
+// Прихований контакт (show_… = false) не потрапляє ні на сторінки, ні в розмітку, ні в посилання галерей
+for (const k of ['phone', 'email', 'instagram', 'telegram']) if (S['show_' + k] === false) S[k] = '';
 const SITE = S.site_url.replace(/\/$/, '');
 // Якщо сайт живе в підпапці (напр. https://user.github.io/repo), усі локальні адреси отримують цей префікс
 const BASE = (() => { try { return new URL(SITE).pathname.replace(/\/$/, ''); } catch (e) { return ''; } })();

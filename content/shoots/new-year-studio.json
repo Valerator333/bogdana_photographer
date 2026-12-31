@@ -1,6 +1,6 @@
 {
   "title": "Новорічна студія",
-  "visibility": "public",
+  "visibility": "private",
   "slug": "novorichna-studiya",
   "order": 3,
   "date": "2026-12-10",
@@ -14,8 +14,8 @@
     "/img/demo-06.jpg",
     "/img/demo-09.jpg",
     "/img/demo-12.jpg",
-    "/img/demo-01.jpg",
     "/img/demo-04.jpg",
+    "/img/demo-01.jpg",
     "/img/demo-10.jpg"
   ],
   "favorites_enabled": true,
